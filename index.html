@@ -1827,22 +1827,35 @@
       setTimeout(() => el.remove(), 4200);
     }
 
+    async function triggerSnapDeployWake() {
+      if (!API_BASE.includes(".containers.snapdeploy.app")) return;
+      try {
+        const sub = new URL(API_BASE).hostname.split(".")[0];
+        await fetch(`https://snapdeploy.dev/api/public/wake/${encodeURIComponent(sub)}`, {
+          method: "POST",
+          mode: "no-cors",
+        });
+      } catch {}
+    }
+
     async function api(path, opts = {}) {
-      const headers = { "Content-Type": "application/json", ...(opts.headers || {}) };
+      const headers = { ...(opts.headers || {}) };
+      if (opts.body && !headers["Content-Type"]) headers["Content-Type"] = "application/json";
       if (state.token) headers["Authorization"] = `Bearer ${state.token}`;
 
       let res;
-      let wakeToastShown = false;
-      for (let attempt = 0; attempt < 12; attempt++) {
+      let wakeTriggered = false;
+      for (let attempt = 0; attempt < 15; attempt++) {
         const ctrl = new AbortController();
         const timer = setTimeout(() => ctrl.abort(), 45000);
         try {
           res = await fetch(`${API_BASE}${path}`, { ...opts, headers, signal: ctrl.signal });
           clearTimeout(timer);
-          if ((res.status === 502 || res.status === 503 || res.status === 504) && attempt < 11) {
-            if (!wakeToastShown) {
+          if ((res.status === 502 || res.status === 503 || res.status === 504) && attempt < 14) {
+            if (!wakeTriggered) {
               toast("Waking up server (~30s), please wait...");
-              wakeToastShown = true;
+              wakeTriggered = true;
+              triggerSnapDeployWake();
             }
             await new Promise((r) => setTimeout(r, 4000));
             continue;
@@ -1850,12 +1863,13 @@
           break;
         } catch (err) {
           clearTimeout(timer);
-          if (attempt < 5) {
-            if (!wakeToastShown) {
-              toast("Connecting to server, please wait...");
-              wakeToastShown = true;
+          if (attempt < 14) {
+            if (!wakeTriggered) {
+              toast("Waking up server (~30s), please wait...");
+              wakeTriggered = true;
+              triggerSnapDeployWake();
             }
-            await new Promise((r) => setTimeout(r, 3500));
+            await new Promise((r) => setTimeout(r, 4000));
             continue;
           }
           throw err;
