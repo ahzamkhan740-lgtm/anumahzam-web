@@ -1,0 +1,15 @@
+{
+  "rewrites": [
+    { "source": "/((?!config\\.js|manifest\\.webmanifest|sw\\.js|favicon\\.svg|founder\\.jpg|icon-180\\.png|icon-192\\.png|icon-512\\.png).*)", "destination": "/index.html" }
+  ],
+  "headers": [
+    {
+      "source": "/manifest.webmanifest",
+      "headers": [{ "key": "Content-Type", "value": "application/manifest+json" }]
+    },
+    {
+      "source": "/sw.js",
+      "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+    }
+  ]
+}
